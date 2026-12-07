@@ -14,7 +14,7 @@ from array import array
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT / "ver-video/scripts/ver_video.py"
+SCRIPT = PROJECT / "reelunfold/scripts/reelunfold.py"
 spec = importlib.util.spec_from_file_location("vv", SCRIPT)
 vv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vv)
@@ -250,7 +250,7 @@ class PipelineTests(unittest.TestCase):
             thread.start()
             try:
                 _, manifest = self.invoke(
-                    f"http://127.0.0.1:{server.server_port}/demonstracao.mp4", "--max-frames", "3"
+                    f"http://127.0.0.1:{server.server_port}/workflow-demo.mp4", "--max-frames", "3"
                 )
                 self.assertEqual(len(manifest["frames"]), 3)
                 self.assertEqual(manifest["external_ai_calls"], 0)

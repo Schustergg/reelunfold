@@ -1,4 +1,0 @@
-interface:
-  display_name: "Ver Video"
-  short_description: "Read video frames, captions, and cited references"
-  default_prompt: "Use $ver-video to summarize this video, read its visible captions, and include every identified reference with verifiable links."

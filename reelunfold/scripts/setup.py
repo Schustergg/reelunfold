@@ -18,4 +18,4 @@ result = subprocess.run([
 ])
 if result.returncode:
     sys.exit(result.returncode)
-subprocess.run([sys.executable, str(root / "scripts/ver_video.py"), "doctor"], check=True)
+subprocess.run([sys.executable, str(root / "scripts/reelunfold.py"), "doctor"], check=True)

@@ -12,12 +12,12 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--agent", choices=["codex", "claude"], required=True)
 parser.add_argument("--no-setup", action="store_true", help="Copy files only, without installing yt-dlp.")
 args = parser.parse_args()
-source = project / "ver-video"
+source = project / "reelunfold"
 if args.agent == "codex":
     base = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))) / "skills"
 else:
     base = Path.home() / ".claude/skills"
-target = base / "ver-video"
+target = base / "reelunfold"
 if target.exists():
     raise SystemExit(f"A skill already exists at {target}. Nothing was replaced.")
 base.mkdir(parents=True, exist_ok=True)

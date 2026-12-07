@@ -1,0 +1,4 @@
+interface:
+  display_name: "ReelUnfold"
+  short_description: "Read video frames, captions, and cited references"
+  default_prompt: "Use $reelunfold to summarize this video, read its visible captions, and include every identified reference with verifiable links."

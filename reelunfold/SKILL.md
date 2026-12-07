@@ -1,9 +1,9 @@
 ---
-name: ver-video
+name: reelunfold
 description: Analyze video URLs and local files using frames, audio, existing captions, and burned-in text read by the agent. Use for Reels, TikToks, YouTube videos, and tutorials, including cited references, without extra AI APIs or models.
 ---
 
-# Ver Video
+# ReelUnfold
 
 Run the bundled script to prepare evidence. Interpretation uses the current
 agent's vision and reasoning. Extraction calls no AI APIs, downloads no models,
@@ -14,8 +14,8 @@ and does not transcribe speech. Respond in the user's language.
 Use Python 3.10+ and resolve script paths relative to this skill's directory.
 
 ```text
-python "<skill-directory>/scripts/ver_video.py" doctor
-python "<skill-directory>/scripts/ver_video.py" analyze "<URL-or-file>" --output "<workspace>/output"
+python "<skill-directory>/scripts/reelunfold.py" doctor
+python "<skill-directory>/scripts/reelunfold.py" analyze "<URL-or-file>" --output "<workspace>/output"
 ```
 
 The command returns JSON paths to manifest.json, briefing.md, and index.html.
@@ -62,7 +62,7 @@ video and preserves its source URL and description, extracting frames every
 0.5 seconds with larger contact sheets:
 
 ```text
-python "<skill-directory>/scripts/ver_video.py" read-text "<manifest.json>" --start 0 --end 60 --output "<workspace>/output/reading"
+python "<skill-directory>/scripts/reelunfold.py" read-text "<manifest.json>" --start 0 --end 60 --output "<workspace>/output/reading"
 ```
 
 Split the requested range into chunks of at most 60 seconds, covering its

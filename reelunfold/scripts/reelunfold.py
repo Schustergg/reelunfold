@@ -44,7 +44,7 @@ def run(args, timeout=180, cwd=None):
 
 
 def tool(name, required=True):
-    override = os.environ.get("VER_VIDEO_" + name.upper().replace("-", "_"))
+    override = os.environ.get("REELUNFOLD_" + name.upper().replace("-", "_"))
     candidates = [override, shutil.which(name)]
     if os.name == "nt":
         base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData/Local")))
@@ -67,7 +67,7 @@ def ytdlp_command():
     executable = tool("yt-dlp", required=False)
     if executable:
         return [executable]
-    raise VideoError("Missing yt-dlp. Run: python scripts/setup.py (inside ver-video).")
+    raise VideoError("Missing yt-dlp. Run: python scripts/setup.py (inside reelunfold).")
 
 
 def parse_time(value):
@@ -428,7 +428,7 @@ def write_reports(manifest, output):
                       '<p>Audio extracted. The skill has not heard or transcribed this file.</p></section>')
     page = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title} · Ver Video</title>
+<title>{title} · ReelUnfold</title>
 <style>
 *{{box-sizing:border-box}}body{{margin:0;background:#0c1220;color:#e8eef9;font:16px/1.6 system-ui,sans-serif}}
 main{{max-width:1180px;margin:auto;padding:44px 24px}}header{{border-bottom:1px solid #28334b;padding-bottom:24px}}
@@ -441,7 +441,7 @@ figcaption b{{font:14px ui-monospace,monospace;color:#77dfca}}figcaption span{{d
 section{{margin-top:30px}}.notice{{border-left:3px solid #eab96c;padding:8px 20px;background:#211e25}}
 pre{{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 system-ui}}time{{font:13px ui-monospace,monospace;color:#77dfca}}
 summary{{cursor:pointer;font-weight:600}}.source{{overflow-wrap:anywhere;font-size:13px}}
-</style><main><header><div class="eyebrow">VER VIDEO / MVP {VERSION}</div>
+</style><main><header><div class="eyebrow">REELUNFOLD / MVP {VERSION}</div>
 <h1>{title}</h1><p>Local video evidence for your agent. Open a frame to inspect the original.</p>
 <span class="pill">{len(manifest['frames'])} frames</span>
 <span class="pill">{len(manifest['captions']['cues'])} caption cues</span>

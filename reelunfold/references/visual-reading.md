@@ -20,7 +20,7 @@ or URLs). `reviewed_frames` includes every frame actually inspected, even those
 without text. Extraction alone does not count as inspection.
 
 ```text
-python "<skill-directory>/scripts/ver_video.py" annotate "<manifest.json>" --notes "<agent-notes.json>"
+python "<skill-directory>/scripts/reelunfold.py" annotate "<manifest.json>" --notes "<agent-notes.json>"
 ```
 
 The command validates indices and derives timestamps from the manifest. It

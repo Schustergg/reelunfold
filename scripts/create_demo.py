@@ -5,14 +5,14 @@ import sys
 from pathlib import Path
 
 project = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("ver_video", project / "ver-video/scripts/ver_video.py")
+spec = importlib.util.spec_from_file_location("reelunfold", project / "reelunfold/scripts/reelunfold.py")
 vv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vv)
 
 
 def create_demo(destination):
     destination.mkdir(parents=True, exist_ok=True)
-    video = destination / "demonstracao.mp4"
+    video = destination / "workflow-demo.mp4"
     if video.exists():
         return video
     font = next((str(p).replace("\\", "/").replace(":", r"\:") for p in [
