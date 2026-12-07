@@ -1,0 +1,129 @@
+{
+  "schema_version": 3,
+  "tool_version": "0.4.0",
+  "created_at": "2026-12-07T17:29:29.566269+00:00",
+  "source": "demo/workflow.mp4",
+  "mode": "standard",
+  "metadata": {
+    "title": "Three steps to a finished project",
+    "description": null
+  },
+  "video_path": null,
+  "media": {
+    "duration_seconds": 12.0,
+    "width": 1280,
+    "height": 720,
+    "video_start_seconds": 0.0,
+    "has_audio": true,
+    "subtitle_streams": []
+  },
+  "range_seconds": [
+    0.0,
+    12.0
+  ],
+  "sampling": "uniform_source_frames",
+  "timestamp_origin": "video PTS relative to first decoded video frame; measured by FFmpeg showinfo",
+  "captions": {
+    "origin": "local_sidecar",
+    "cues": [
+      {
+        "start": 0.0,
+        "end": 4.0,
+        "text": "Step 1: open the project."
+      },
+      {
+        "start": 4.0,
+        "end": 8.0,
+        "text": "Step 2: check the data."
+      },
+      {
+        "start": 8.0,
+        "end": 12.0,
+        "text": "Step 3: export the result."
+      }
+    ]
+  },
+  "audio": {
+    "status": "extracted",
+    "path": "audio.wav",
+    "format": "pcm_s16le",
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "duration_seconds": 12.0,
+    "video_offset_seconds": 0.0,
+    "stream": "0:a:0",
+    "transcribed": false,
+    "content_interpreted": false
+  },
+  "frames": [
+    {
+      "index": 1,
+      "time": 0.0,
+      "timestamp": "00:00:00.000",
+      "path": "frames/frame_0001.jpg"
+    },
+    {
+      "index": 2,
+      "time": 4.0,
+      "timestamp": "00:00:04.000",
+      "path": "frames/frame_0002.jpg"
+    },
+    {
+      "index": 3,
+      "time": 8.0,
+      "timestamp": "00:00:08.000",
+      "path": "frames/frame_0003.jpg"
+    }
+  ],
+  "sheets": [
+    {
+      "path": "sheets/sheet_01.jpg",
+      "frames": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "warnings": [
+    "WAV extracted without transcription. Audio understanding requires the agent to accept and analyze audio input.",
+    "Uniform sampling can miss events between frames. Re-extract a shorter range for more detail."
+  ],
+  "external_ai_calls": 0,
+  "additional_models": [],
+  "output_directory": ".",
+  "visible_text": {
+    "status": "reviewed_samples",
+    "method": "agent_vision",
+    "reviewed_frames": [
+      1,
+      2,
+      3
+    ],
+    "observations": [
+      {
+        "frame": 1,
+        "time": 0.0,
+        "kind": "title",
+        "text": "STEP 1 - Open the project",
+        "legibility": "clear"
+      },
+      {
+        "frame": 2,
+        "time": 4.0,
+        "kind": "title",
+        "text": "STEP 2 - Check the data",
+        "legibility": "clear"
+      },
+      {
+        "frame": 3,
+        "time": 8.0,
+        "kind": "title",
+        "text": "STEP 3 - Export the result",
+        "legibility": "clear"
+      }
+    ],
+    "complete_transcript": false
+  },
+  "referenced_links": []
+}

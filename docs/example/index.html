@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three steps to a finished project · Ver Video</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1220;color:#e8eef9;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:44px 24px}header{border-bottom:1px solid #28334b;padding-bottom:24px}
+.eyebrow{color:#77dfca;font-weight:700;font-size:12px;letter-spacing:.14em}h1{line-height:1.2;font-size:clamp(28px,4vw,44px);margin:14px 0}
+p{color:#b9c5db}.pill{display:inline-block;background:#1a2840;border-radius:7px;padding:5px 12px;margin-right:8px}
+a{color:#77dfca}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+figure{margin:0;overflow:hidden;border:1px solid #29354c;border-radius:12px;background:#141e30}
+img{width:100%;height:230px;object-fit:contain;background:#080d17;display:block}figcaption{padding:14px}
+figcaption b{font:14px ui-monospace,monospace;color:#77dfca}figcaption span{display:block;font-size:14px;margin-top:8px;color:#b9c5db}
+section{margin-top:30px}.notice{border-left:3px solid #eab96c;padding:8px 20px;background:#211e25}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 system-ui}time{font:13px ui-monospace,monospace;color:#77dfca}
+summary{cursor:pointer;font-weight:600}.source{overflow-wrap:anywhere;font-size:13px}
+</style><main><header><div class="eyebrow">VER VIDEO / MVP 0.4.0</div>
+<h1>Three steps to a finished project</h1><p>Local video evidence for your agent. Open a frame to inspect the original.</p>
+<span class="pill">3 frames</span>
+<span class="pill">3 caption cues</span>
+<span class="pill">No extra AI API</span>
+<p class="source">demo/workflow.mp4</p>
+<a href="briefing.md">Agent briefing</a> · <a href="manifest.json">JSON data</a></header>
+<section class="notice"><b>Extraction coverage</b><ul><li>WAV extracted without transcription. Audio understanding requires the agent to accept and analyze audio input.</li><li>Uniform sampling can miss events between frames. Re-extract a shorter range for more detail.</li></ul>
+<p>Images are samples. Your agent still needs to interpret the evidence.</p></section>
+<section><h2>Audio</h2><audio controls preload="none" src="audio.wav"></audio><p><a href="audio.wav" download>Download WAV</a> · Starts at 00:00:00.000 in the video.</p><p>Audio extracted. The skill has not heard or transcribed this file.</p></section>
+<section><h2>Visual timeline</h2><div class="grid"><figure><a href="frames/frame_0001.jpg"><img src="frames/frame_0001.jpg" loading="lazy" alt="Frame 1"></a><figcaption><b>00:00:00.000</b><span>Step 1: open the project.</span></figcaption></figure><figure><a href="frames/frame_0002.jpg"><img src="frames/frame_0002.jpg" loading="lazy" alt="Frame 2"></a><figcaption><b>00:00:04.000</b><span>Step 2: check the data.</span></figcaption></figure><figure><a href="frames/frame_0003.jpg"><img src="frames/frame_0003.jpg" loading="lazy" alt="Frame 3"></a><figcaption><b>00:00:08.000</b><span>Step 3: export the result.</span></figcaption></figure></div></section>
+<section><details><summary>Author description</summary><pre>Unavailable.</pre></details></section>
+<section><h2>Captions</h2><p><time>00:00:00.000</time> Step 1: open the project.</p><p><time>00:00:04.000</time> Step 2: check the data.</p><p><time>00:00:08.000</time> Step 3: export the result.</p></section>
+<section><h2>Burned-in captions and visible text</h2>
+<p>Read by the agent from sampled frames. This is not a complete transcript.</p>
+<p><time>00:00:00.000</time> [title / clear] STEP 1 - Open the project</p><p><time>00:00:04.000</time> [title / clear] STEP 2 - Check the data</p><p><time>00:00:08.000</time> [title / clear] STEP 3 - Export the result</p></section>
+<section><h2>Cited links</h2><ul><li>No explicit URLs identified.</li></ul>
+<p>Link destinations have not been verified automatically. The agent must identify works cited without URLs.</p></section>
+<p>Prepared locally. Evidence opened in Codex/Claude is processed by the agent provider.</p></main></html>

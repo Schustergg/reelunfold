@@ -1,0 +1,33 @@
+{
+  "status": "reviewed_samples",
+  "method": "agent_vision",
+  "reviewed_frames": [
+    1,
+    2,
+    3
+  ],
+  "observations": [
+    {
+      "frame": 1,
+      "time": 0.0,
+      "kind": "title",
+      "text": "STEP 1 - Open the project",
+      "legibility": "clear"
+    },
+    {
+      "frame": 2,
+      "time": 4.0,
+      "kind": "title",
+      "text": "STEP 2 - Check the data",
+      "legibility": "clear"
+    },
+    {
+      "frame": 3,
+      "time": 8.0,
+      "kind": "title",
+      "text": "STEP 3 - Export the result",
+      "legibility": "clear"
+    }
+  ],
+  "complete_transcript": false
+}
