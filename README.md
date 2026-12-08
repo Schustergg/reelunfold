@@ -305,6 +305,6 @@ The package command writes `dist/reelunfold-0.4.0.zip`, containing the installab
 
 ## Credits and license
 
-MIT licensed. Adapted workflow/utilities from [KishoreVetha/watch-video-skill](https://github.com/KishoreVetha/watch-video-skill); the original copyright notice is preserved. See [LICENSE](LICENSE) and [full credits](reelunfold/CREDITS.md).
+MIT licensed. See [LICENSE](LICENSE).
 
 Built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org/). Their binaries and licenses are separate.
