@@ -1,21 +1,14 @@
 #!/usr/bin/env python3
-"""Prepare video evidence for an agent. No AI APIs or additional models.
-
-Adapted from KishoreVetha/watch-video-skill (MIT), see ../CREDITS.md.
-"""
+"""Prepare video evidence for an agent. No AI APIs or additional models."""
 from __future__ import annotations
 
 import argparse
-import glob
 import hashlib
 import html
-import importlib.util
 import json
 import math
 import os
 import re
-import shutil
-import subprocess
 import sys
 import wave
 from datetime import datetime, timezone
@@ -23,69 +16,17 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 LANGUAGES = "en,en-orig,pt,pt-BR,pt-PT"
 
 
-class VideoError(Exception):
-    pass
-
-
-def run(args, timeout=180, cwd=None):
-    """Separate arguments, no shell, and no extra window on Windows."""
-    try:
-        return subprocess.run(
-            [str(x) for x in args], capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=timeout, cwd=cwd,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise VideoError("Timed out. Try a shorter video or range.") from exc
-
-
-def tool(name, required=True):
-    override = os.environ.get("REELUNFOLD_" + name.upper().replace("-", "_"))
-    candidates = [override, shutil.which(name)]
-    if os.name == "nt":
-        base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData/Local")))
-        candidates += glob.glob(str(base / "Microsoft/WinGet/Packages/Gyan.FFmpeg*/ffmpeg*/bin" / (name + ".exe")))
-        candidates += [str(base / "Microsoft/WinGet/Links" / (name + ".exe"))]
-    for candidate in candidates:
-        if candidate and Path(candidate).is_file():
-            return str(Path(candidate).resolve())
-    if required:
-        raise VideoError(f"Missing {name}. Run doctor and follow the README.")
-    return None
-
-
-def ytdlp_command():
-    local = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    if local.is_file():
-        return [str(local), "-m", "yt_dlp"]
-    if importlib.util.find_spec("yt_dlp"):
-        return [sys.executable, "-m", "yt_dlp"]
-    executable = tool("yt-dlp", required=False)
-    if executable:
-        return [executable]
-    raise VideoError("Missing yt-dlp. Run: python scripts/setup.py (inside reelunfold).")
-
-
-def parse_time(value):
-    try:
-        parts = str(value).split(":")
-        if not 1 <= len(parts) <= 3:
-            raise ValueError()
-        numbers = [float(p) for p in parts]
-        if any(not math.isfinite(p) or p < 0 for p in numbers):
-            raise ValueError()
-        if len(parts) > 1 and any(p >= 60 for p in numbers[1:]):
-            raise ValueError()
-        result = 0.0
-        for number in numbers:
-            result = result * 60 + number
-        return result
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError("Use seconds, MM:SS, or HH:MM:SS, with no negative values.") from exc
+# Support both direct CLI execution and importlib-based embedding.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from reelunfold_core import (
+    VideoError, run, tool, ytdlp_command, parse_time, safe_error,
+    inspect_video, parse_captions, find_sidecar, fetch_remote,
+    extract_frames, build_sheets,
+)
 
 
 def stamp(seconds):
@@ -108,173 +49,6 @@ def public_source(source):
     else:
         query = ""
     return urlunsplit((parsed.scheme, parsed.hostname or "", parsed.path, query, ""))
-
-
-def safe_error(raw):
-    text = re.sub(r"https?://[^\s]+", "[URL]", raw)
-    return text[-1200:].strip()
-
-
-def inspect_video(path):
-    result = run([tool("ffprobe"), "-v", "error", "-show_format", "-show_streams", "-of", "json", path])
-    if result.returncode:
-        raise VideoError("Invalid file or unreadable by ffprobe: " + safe_error(result.stderr))
-    data = json.loads(result.stdout)
-    streams = data.get("streams", [])
-    visual = next((s for s in streams if s.get("codec_type") == "video" and not s.get("disposition", {}).get("attached_pic")), None)
-    if not visual:
-        raise VideoError("The file contains no video stream.")
-    duration = float(data.get("format", {}).get("duration") or visual.get("duration") or 0)
-    if not math.isfinite(duration) or duration <= 0:
-        raise VideoError("Could not determine video duration.")
-    return {
-        "duration_seconds": duration, "width": visual.get("width"), "height": visual.get("height"),
-        "video_start_seconds": float(visual.get("start_time") or 0),
-        "has_audio": any(s.get("codec_type") == "audio" for s in streams),
-        "subtitle_streams": [s["index"] for s in streams if s.get("codec_type") == "subtitle"],
-    }
-
-
-def parse_captions(text):
-    """Read SRT/VTT without mixing metadata, indices, or markup with dialogue."""
-    cues = []
-    for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n").lstrip("\ufeff")):
-        lines = block.splitlines()
-        if not lines or lines[0].startswith(("NOTE", "STYLE", "REGION")):
-            continue
-        timing = next((i for i, line in enumerate(lines) if "-->" in line), None)
-        if timing is None:
-            continue
-        match = re.match(r"([\d:.,]+)\s+-->\s+([\d:.,]+)", lines[timing].strip())
-        if not match:
-            continue
-        try:
-            start, end = [parse_time(v.replace(",", ".")) for v in match.groups()]
-        except argparse.ArgumentTypeError:
-            continue
-        body = " ".join(lines[timing + 1:])
-        body = html.unescape(re.sub(r"<[^>]*>", "", body))
-        body = re.sub(r"\s+", " ", body).strip()
-        if not body or end <= start:
-            continue
-        if cues and cues[-1]["text"] == body and start <= cues[-1]["end"] + 0.1:
-            cues[-1]["end"] = max(end, cues[-1]["end"])
-        else:
-            cues.append({"start": start, "end": end, "text": body})
-    return cues
-
-
-def find_sidecar(video, languages):
-    for suffix in (".vtt", ".srt"):
-        plain = video.with_suffix(suffix)
-        if plain.is_file():
-            return plain
-    for lang in languages.split(","):
-        for suffix in (".vtt", ".srt"):
-            candidate = video.with_suffix("." + lang + suffix)
-            if candidate.is_file():
-                return candidate
-    return None
-
-
-def fetch_remote(source, destination, args, warnings):
-    command = ytdlp_command() + [
-        "--ignore-config", "--no-plugin-dirs", "--no-playlist",
-        "--no-progress", "--no-warnings", "--socket-timeout", "30",
-        "--retries", "1", "--extractor-retries", "1",
-    ]
-    if not shutil.which("deno") and shutil.which("node"):
-        command += ["--js-runtimes", "node"]
-    ffmpeg = tool("ffmpeg", required=False)
-    if ffmpeg:
-        command += ["--ffmpeg-location", str(Path(ffmpeg).parent)]
-    probe = run(command + ["--skip-download", "--dump-single-json", "--", source], timeout=120)
-    if probe.returncode:
-        raise VideoError(
-            "Could not access this link. Try an authorized local file. "
-            "No paid fallback or login bypass is attempted.\n" + safe_error(probe.stderr)
-        )
-    info = json.loads(probe.stdout)
-    if info.get("_type") in ("playlist", "multi_video") or info.get("is_live"):
-        raise VideoError("Use a single recorded video; playlists and live streams are outside this MVP.")
-    duration = info.get("duration")
-    if duration and duration > args.max_minutes * 60 and args.mode != "captions":
-        raise VideoError(f"Video exceeds {args.max_minutes} minutes. Use a local file or increase --max-minutes.")
-    metadata = {k: info.get(k) for k in ("id", "title", "description", "uploader", "duration", "extractor")}
-    tracks = info.get("subtitles") or {}
-    automatic = info.get("automatic_captions") or {}
-    selected = None
-    for lang in args.languages.split(","):
-        if tracks.get(lang) or automatic.get(lang):
-            selected = (lang, "platform_manual" if tracks.get(lang) else "platform_automatic")
-            break
-    caption = None
-    if selected:
-        lang, origin = selected
-        sub = run(command + [
-            "--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", lang,
-            "--sub-format", "vtt/srt/best", "-o", str(destination / "captions.%(ext)s"), "--", source,
-        ], timeout=120)
-        paths = sorted(p for p in destination.glob("captions.*") if p.suffix in (".vtt", ".srt"))
-        if paths:
-            caption = (paths[0], origin)
-        if sub.returncode or not paths:
-            warnings.append("Could not fetch platform captions; images remain available.")
-    if args.mode == "captions":
-        return None, caption, metadata
-    print("Fetching video with yt-dlp...", file=sys.stderr)
-    result = run(command + [
-        "-f", "bv*[height<=1080]+ba/b[height<=1080]/b",
-        "--merge-output-format", "mp4", "--max-filesize", "500M",
-        "-o", str(destination / "video.%(ext)s"), "--", source,
-    ], timeout=600)
-    files = [p for p in destination.glob("video.*") if p.suffix.lower() in (".mp4", ".mkv", ".webm", ".mov", ".avi", ".flv")]
-    if result.returncode or not files:
-        raise VideoError("Video download failed (500 MB limit). Use a local file.\n" + safe_error(result.stderr))
-    return max(files, key=lambda p: p.stat().st_size), caption, metadata
-
-
-def extract_frames(video, output, start, end, budget, width, interval=None):
-    """Select original frames. showinfo records their actual PTS."""
-    directory = output / "frames"
-    directory.mkdir()
-    step = interval if interval is not None else (end - start) / budget
-    select = f"select='gte(t,{start:.6f}+selected_n*{step:.6f})*lt(t,{end:.6f})'"
-    # Normalize PTS to the first video frame before selecting the range.
-    filters = f"setpts=PTS-STARTPTS,{select},showinfo,scale='min({width},iw)':-2"
-    pattern = directory / "frame_%04d.jpg"
-    result = run([
-        tool("ffmpeg"), "-hide_banner", "-nostdin", "-loglevel", "info",
-        "-i", video, "-map", "0:v:0", "-an", "-vf", filters,
-        "-fps_mode", "vfr", "-frames:v", str(budget), "-q:v", "3", str(pattern),
-    ], timeout=600)
-    if result.returncode:
-        raise VideoError("Frame extraction failed: " + safe_error(result.stderr))
-    times = [float(t) for t in re.findall(r"\bn:\s*\d+\s+pts:\s*\S+\s+pts_time:\s*([0-9.eE+-]+)", result.stderr)]
-    files = sorted(directory.glob("frame_*.jpg"))
-    if not files or len(times) < len(files):
-        raise VideoError("Could not confirm timestamps of extracted frames.")
-    return [{"index": i + 1, "time": t, "timestamp": stamp(t), "path": str(p.resolve())}
-            for i, (p, t) in enumerate(zip(files, times))]
-
-
-def build_sheets(frames, output, reading=False):
-    """Overview contact sheets. Individual frames retain small details."""
-    sheets = output / "sheets"
-    sheets.mkdir()
-    per_sheet = 6 if reading else 9
-    layout = "scale=480:854:force_original_aspect_ratio=decrease,pad=480:854:(ow-iw)/2:(oh-ih)/2:color=0x111827,tile=2x3" if reading else "scale=400:240:force_original_aspect_ratio=decrease,pad=400:240:(ow-iw)/2:(oh-ih)/2:color=0x111827,tile=3x3"
-    result = run([
-        tool("ffmpeg"), "-hide_banner", "-nostdin", "-loglevel", "error",
-        "-framerate", "1", "-i", str(output / "frames/frame_%04d.jpg"),
-        "-vf", layout,
-        "-frames:v", str(math.ceil(len(frames) / per_sheet)), "-fps_mode", "vfr",
-        "-q:v", "3", str(sheets / "sheet_%02d.jpg"),
-    ])
-    if result.returncode:
-        return []
-    return [{"path": str(p.resolve()), "frames": [f["index"] for f in frames[i*per_sheet:(i+1)*per_sheet]]}
-            for i, p in enumerate(sorted(sheets.glob("sheet_*.jpg")))]
 
 
 def extract_audio(video, output, start, end, video_start=0):
@@ -556,7 +330,7 @@ def analyze(args):
             "video_path": str(video.resolve()) if video else None,
             "media": meta, "range_seconds": [start, end],
             "sampling": "uniform_source_frames" if frames else "none",
-            "timestamp_origin": "video PTS relative to first decoded video frame; measured by FFmpeg showinfo",
+            "timestamp_origin": "decoded frame presentation timestamps from ffprobe, relative to the first video frame",
             "captions": {"origin": caption[1] if caption and cues else (context["captions"]["origin"] if context and cues else None), "cues": cues},
             "audio": audio,
             "frames": frames, "sheets": sheets, "warnings": warnings,

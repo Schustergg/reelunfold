@@ -6,7 +6,7 @@ project = Path(__file__).resolve().parents[1]
 source = project / "reelunfold"
 destination = project / "dist"
 destination.mkdir(exist_ok=True)
-bundle = destination / "reelunfold-0.4.0.zip"
+bundle = destination / "reelunfold-0.5.0.zip"
 with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
     for path in sorted(source.rglob("*")):
         relative = path.relative_to(source)

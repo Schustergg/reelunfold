@@ -293,15 +293,27 @@ The helper ignores external yt-dlp configuration and plugins, uses argument-base
 
 ## Development
 
+Version 0.5 replaces the media preparation backend with a new ReelUnfold
+implementation. `reelunfold_core.py` handles tool discovery, platform downloads,
+caption parsing, decoded frame clocks, sample selection, and contact-sheet
+composition. `reelunfold.py` handles audio, agent annotations, cited references,
+reports, and the command-line workflow. Existing commands and schema version 3
+remain compatible.
+
+Frame selection uses a decoding pass with ffprobe followed by an FFmpeg
+extraction pass. This preserves real presentation times for variable-frame-rate
+video, but scanning a long video can take time even when selecting a short range.
+
+
 ```bash
 python reelunfold/scripts/setup.py
 python -m unittest discover -s tests -v
 python scripts/package_skill.py
 ```
 
-The 16 tests cover real frame timing, caption parsing, audio format and alignment, portrait aspect ratio, range validation, output preservation, local HTTP download, visual annotations, HTML escaping, and URL provenance. Tests create original synthetic media; live social-platform availability is not a CI guarantee.
+The tests cover real frame timing, caption parsing, audio format and alignment, portrait aspect ratio, range validation, output preservation, local HTTP download, visual annotations, HTML escaping, and URL provenance. Tests create original synthetic media; live social-platform availability is not a CI guarantee.
 
-The package command writes `dist/reelunfold-0.4.0.zip`, containing the installable skill without environments, downloaded media, or user outputs.
+The package command writes `dist/reelunfold-0.5.0.zip`, containing the installable skill without environments, downloaded media, or user outputs.
 
 ## Credits and license
 

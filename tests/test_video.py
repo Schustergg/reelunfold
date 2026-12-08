@@ -10,6 +10,8 @@ import tempfile
 import threading
 import unittest
 import wave
+from types import SimpleNamespace
+from unittest.mock import patch
 from array import array
 from pathlib import Path
 
@@ -18,12 +20,21 @@ SCRIPT = PROJECT / "reelunfold/scripts/reelunfold.py"
 spec = importlib.util.spec_from_file_location("vv", SCRIPT)
 vv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vv)
+import reelunfold_core as core
 demo_spec = importlib.util.spec_from_file_location("demo", PROJECT / "scripts/create_demo.py")
 demo = importlib.util.module_from_spec(demo_spec)
 demo_spec.loader.exec_module(demo)
 
 
 class ParsingTests(unittest.TestCase):
+    def test_caption_settings_inline_time_and_metadata(self):
+        text = ('WEBVTT\n\nSTYLE\n::cue {color:red}\n\nREGION\nid:r\n\n'
+                'cue-id\n00:01.000 --> 00:02.500 align:start\n'
+                '<v Speaker>Look <00:01.500><b>here</b> &amp; read</v>\n\n'
+                '00:03.000 --> 00:02.000\ninvalid range\n')
+        self.assertEqual(vv.parse_captions(text), [
+            {'start': 1, 'end': 2.5, 'text': 'Look here & read'}])
+
     def test_invalid_times_are_rejected(self):
         for value in ("-1", "nan", "inf", "00:60", "1:2:3:4", "texto"):
             with self.subTest(value=value), self.assertRaises(Exception):
@@ -140,6 +151,34 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual([f["time"] for f in manifest["frames"]], [4, 5, 6, 7])
         self.assertEqual(manifest["audio"]["video_offset_seconds"], 4)
         self.assertAlmostEqual(manifest["audio"]["duration_seconds"], 4, delta=0.01)
+
+    def test_variable_frame_rate_samples_use_decoded_clock(self):
+        variable = self.base / 'variable.mkv'
+        result = vv.run([vv.tool('ffmpeg'), '-v', 'error', '-i', self.video,
+                         '-vf', "select='eq(mod(n,5),0)+eq(mod(n,7),0)'",
+                         '-fps_mode', 'vfr', '-an', '-c:v', 'ffv1', variable])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        _, manifest = self.invoke(variable, '--start', '1.1', '--end', '5.2', '--max-frames', '6')
+        probe = vv.run([vv.tool('ffprobe'), '-v', 'error', '-select_streams', 'v:0',
+                        '-show_frames', '-show_entries', 'frame=best_effort_timestamp_time',
+                        '-of', 'json', variable])
+        decoded = [float(f['best_effort_timestamp_time']) for f in json.loads(probe.stdout)['frames']]
+        self.assertEqual(len(manifest['frames']), 6)
+        for index, frame in enumerate(manifest['frames']):
+            threshold = 1.1 + index * (5.2 - 1.1) / 6
+            expected = next(t for t in decoded if t >= threshold - 1e-9)
+            self.assertAlmostEqual(frame['time'], expected, places=6)
+        self.assertEqual(manifest['sheets'][0]['frames'], [1, 2, 3, 4, 5, 6])
+
+    def test_embedded_subtitles_are_retained(self):
+        embedded = self.base / 'embedded.mkv'
+        result = vv.run([vv.tool('ffmpeg'), '-v', 'error', '-i', self.video,
+                         '-i', self.video.with_suffix('.vtt'), '-map', '0', '-map', '1',
+                         '-c', 'copy', '-c:s', 'srt', embedded])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        _, manifest = self.invoke(embedded, '--mode', 'captions')
+        self.assertEqual(manifest['captions']['origin'], 'embedded_subtitle')
+        self.assertEqual(len(manifest['captions']['cues']), 3)
 
     def test_missing_captions_do_not_invent_audio(self):
         other = self.base / "sem-legenda.mp4"
@@ -258,6 +297,45 @@ class PipelineTests(unittest.TestCase):
             finally:
                 server.shutdown()
                 thread.join(timeout=5)
+
+
+class RemoteContractTests(unittest.TestCase):
+    def remote(self, folder):
+        with patch.object(core, 'ytdlp_command', return_value=['yt-dlp']), patch.object(core, 'tool', return_value=None):
+            return core.RemoteSource('https://example.com/video', folder)
+
+    def test_manual_caption_selection_does_not_download_automatic_tracks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source = self.remote(folder)
+            def download(options, timeout):
+                self.assertIn('--write-subs', options)
+                self.assertNotIn('--write-auto-subs', options)
+                self.assertEqual(options[options.index('--sub-langs') + 1], 'en')
+                (folder / 'captions.en.vtt').write_text('WEBVTT', encoding='utf-8')
+                return SimpleNamespace(returncode=0)
+            info = {'subtitles': {'en': [{}]}, 'automatic_captions': {'en': [{}]}}
+            with patch.object(source, 'invoke', side_effect=download):
+                self.assertEqual(source.captions(info, 'en,pt', [])[1], 'platform_manual')
+
+    def test_download_uses_final_receipt_not_partial_file_size(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source = self.remote(folder)
+            (folder / 'video.f137.mp4').write_bytes(b'partial' * 100)
+            final = folder / 'video.mp4'
+            final.write_bytes(b'complete')
+            (folder / 'download-path.txt').write_text(str(final), encoding='utf-8')
+            with patch.object(source, 'invoke', return_value=SimpleNamespace(returncode=0)):
+                self.assertEqual(source.video(), final.resolve())
+
+    def test_live_and_playlist_sources_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.remote(Path(directory))
+            for info in ({'is_live': True}, {'_type': 'playlist'}, {'_type': 'multi_video'}):
+                with patch.object(source, 'invoke', return_value=SimpleNamespace(returncode=0, stdout=json.dumps(info))):
+                    with self.assertRaises(vv.VideoError):
+                        source.describe()
 
 
 if __name__ == "__main__":
